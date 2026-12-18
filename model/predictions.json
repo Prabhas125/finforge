@@ -1,0 +1,122 @@
+[
+  {
+    "label": "Low",
+    "probabilities": [
+      99.85,
+      0.15,
+      0.0
+    ],
+    "confidence": 99.8,
+    "factors": [
+      {
+        "name": "Demo credit score",
+        "effect": -6.737
+      },
+      {
+        "name": "Payment to income",
+        "effect": -4.857
+      },
+      {
+        "name": "Late payments",
+        "effect": -3.388
+      },
+      {
+        "name": "Existing loans",
+        "effect": -2.003
+      }
+    ],
+    "version": "283ed8a0d6813220",
+    "explanation": "The strongest influence comes from demo credit score. This factor shifts the odds of high versus low risk lower than the training baseline.",
+    "inputs": {
+      "category": "Personal",
+      "amount": 450000,
+      "months": 24,
+      "income": 65000,
+      "existing": 0,
+      "balance": 210000,
+      "credit": 834,
+      "late": 0,
+      "obligations": 0
+    }
+  },
+  {
+    "label": "Intermediate",
+    "probabilities": [
+      7.63,
+      82.32,
+      10.06
+    ],
+    "confidence": 82.3,
+    "factors": [
+      {
+        "name": "Payment to income",
+        "effect": -1.324
+      },
+      {
+        "name": "Personal loan",
+        "effect": 1.172
+      },
+      {
+        "name": "Demo credit score",
+        "effect": -0.963
+      },
+      {
+        "name": "Requested amount",
+        "effect": -0.894
+      }
+    ],
+    "version": "283ed8a0d6813220",
+    "explanation": "The strongest influence comes from payment to income. This factor shifts the odds of high versus low risk lower than the training baseline.",
+    "inputs": {
+      "category": "Personal",
+      "amount": 450000,
+      "months": 24,
+      "income": 65000,
+      "existing": 2,
+      "balance": 60000,
+      "credit": 704,
+      "late": 2,
+      "obligations": 12000
+    }
+  },
+  {
+    "label": "High",
+    "probabilities": [
+      0.0,
+      0.01,
+      99.99
+    ],
+    "confidence": 100.0,
+    "factors": [
+      {
+        "name": "Late payments",
+        "effect": 7.546
+      },
+      {
+        "name": "Demo credit score",
+        "effect": 7.075
+      },
+      {
+        "name": "Payment to income",
+        "effect": 2.209
+      },
+      {
+        "name": "Existing loans",
+        "effect": 2.017
+      }
+    ],
+    "version": "283ed8a0d6813220",
+    "explanation": "The strongest influence comes from late payments. This factor shifts the odds of high versus low risk higher than the training baseline.",
+    "inputs": {
+      "category": "Personal",
+      "amount": 450000,
+      "months": 24,
+      "income": 65000,
+      "existing": 4,
+      "balance": 8000,
+      "credit": 523,
+      "late": 6,
+      "obligations": 24000
+    }
+  }
+]

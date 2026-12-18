@@ -1,0 +1,16 @@
+test_01_identity_and_authorization (__main__.Workflow.test_01_identity_and_authorization) ... ok
+test_02_pending_lender_and_products (__main__.Workflow.test_02_pending_lender_and_products) ... ok
+test_03_contract_and_storage (__main__.Workflow.test_03_contract_and_storage) ... Loan 1 Completed | paid 492405 | transfers 3
+Agreement bafkreifgxmm2l6uhyalyge3x5jtsy267iffmjxufdaoy5agagwli7np2uu | healthy peers after corruption [2, 3]
+Live chain {'head': 'adb1469471f5378b794a036084ef1fccf218d65ec84ffa673c3783454f411536', 'height': 105, 'loans': 1, 'ok': True} | modified copy {'height': 52, 'ok': False, 'reason': 'Block signature or link mismatch'}
+ok
+test_04_all_declined (__main__.Workflow.test_04_all_declined) ... ok
+test_05_snapshot_tamper_lock (__main__.Workflow.test_05_snapshot_tamper_lock) ... ok
+test_06_smtp_and_notices (__main__.Workflow.test_06_smtp_and_notices) ... ok
+test_07_model_examples (__main__.Workflow.test_07_model_examples) ... ok
+test_08_offline_verifier (__main__.Workflow.test_08_offline_verifier) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 15.785s
+
+OK
