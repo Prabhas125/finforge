@@ -19,10 +19,11 @@ flowchart TD
   Vault --> B["HTTP node 2"]
   Vault --> C["HTTP node 3"]
   SQL --> Worker["Notification worker"]
-  Worker --> SMTP["Local SMTP inbox"]
+  Worker --> SMTP["Local test inbox"]
+  API -. OTP and message alerts .-> Brevo["Brevo SMTP over STARTTLS"]
 ```
 
-The browser uses same-origin JSON and cookie sessions. app.py handles the HTTP and transaction boundaries. service.py orchestrates lending, views.py filters output by role, bank.py provides synthetic fixtures and seed.py creates two approved lenders per category plus sample activity through the same service. The Python model runs inside the application process. No remote inference API or client-side risk logic is required.
+The browser uses same-origin JSON and cookie sessions. app.py handles the HTTP and transaction boundaries. service.py orchestrates lending, views.py filters output by role, bank.py provides synthetic fixtures and seed.py provisions the demo accounts. The Python model runs inside the application process. No remote inference API or client-side risk logic is required.
 
 ## Identity and permissions
 
@@ -62,7 +63,7 @@ The exact DDL, indexes, constraints and append-only triggers live in schema.sql.
 | blocks | Height, previous hash, timestamp, actor, loan, event, payload, hash and signature |
 | notices | Recipient, message, time, read state and SMTP status |
 
-Mutations use a serialized SQLite write transaction. Failed contract operations roll back the business changes and commit a separate signed failure event. Uploaded ciphertext can remain unreferenced if a transaction rolls back. The independent head file is updated after the database commit. A crash in this interval can cause a mismatch. Stop and restore a consistent backup if that occurs. The implementation intentionally fails closed on mismatched writes. A single server process is required.
+Mutations use a MySQL InnoDB compare-and-swap update on a revisioned application snapshot. This preserves the existing snapshot transaction model and detects stale concurrent writes. Failed contract operations roll back business changes and commit a separate signed failure event. Uploaded ciphertext can remain unreferenced if a transaction rolls back. The independent head file is updated after the database commit. A crash in this interval can cause a mismatch. Stop and restore a consistent backup if that occurs. The implementation intentionally fails closed on mismatched writes. A single server process is required.
 
 ## HTTP API
 
@@ -149,4 +150,12 @@ Blocks are numbered from one. The genesis predecessor is 64 zeroes. The block ha
 
 The vault uses AES-256-GCM with a fresh 12-byte nonce per document. The raw encrypted block gets a CIDv1 with raw codec 0x55 and SHA-256 multihash, encoded in lower-case base32. Three HTTP services bind different loopback ports, use separate capability tokens and persist to separate folders. Two successful writes are required. Reads verify each responding content hash before authenticated decryption. A single valid copy suffices. These nodes share a host and process. There is no public pinning, peer discovery or automatic replica repair.
 
-Registration proofs, applications, financial snapshots, ML reports, uploaded demo text, decisions, agreements, disbursement receipts and repayment receipts use the same gateway. The API checks visibility before contacting a node. Every successful document retrieval generates a signed event. In-app notices are committed with business changes, then an independent worker delivers them over SMTP to a local test inbox. No password is sent by email.
+Registration proofs, applications, financial snapshots, ML reports, uploaded demo text, decisions, agreements, disbursement receipts and repayment receipts use the same gateway. The API checks visibility before contacting a node. Every successful document retrieval generates a signed event. In-app notices are committed with business changes, then an independent worker delivers them to a local test inbox. When configured, registration and login one-time codes use Brevo SMTP over STARTTLS; they are short lived, rate limited and never returned in an HTTP response. No password is sent by email.
+
+## Project workflow and technology
+
+The borrower registers with a fictional profile, previews a risk class, and submits one loan request. The server validates the request, routes it to lenders in that category, stores the application and signed event, and queues an in-app notice. Each approved lender reviews the same request and may decline or send a rate proposal. The borrower compares proposals and accepts one. Only that lender can simulate disbursement. The borrower then records repayments until the balance closes. At each business transition, role checks and contract rules run before the database transaction commits; the signed ledger records successful and rejected actions. Documents are encrypted before replicated local storage. Email OTP is an authentication step at registration and sign-in.
+
+The stack is Python with Flask for the HTTP API, MySQL/InnoDB for application state, vanilla HTML/CSS/JavaScript for the browser, NumPy for the synthetic risk model, Ed25519 signatures for the audit ledger, AES-GCM for documents, and a small local content-addressed HTTP gateway for replicas. Firebase is supported only as a migration source. Brevo SMTP is optional for OTP delivery; local test mail remains the default.
+
+Compared with a conventional single-lender loan form, this project demonstrates category-based multi-lender routing, competing offers, borrower choice, explicit role and contract checks, and a signed audit trail in one workflow. Compared with production lending platforms or blockchain systems, it is a single-machine teaching prototype: profiles and transactions are fictional, the model is trained on synthetic data, storage replicas share one host, the ledger has no public consensus, and transfers do not move money. It is not a production credit decision system.

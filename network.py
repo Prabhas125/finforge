@@ -139,18 +139,18 @@ class MailSink(socketserver.StreamRequestHandler):
 class Mail:
     def __init__(self,root):
         self.server = None
-        self.port = int(os.getenv('LOCAL_SMTP_PORT','0'))
+        self.port = 0
         if not self.port:
             self.server = socketserver.ThreadingTCPServer((HOST,0),MailSink)
             self.server.root = root/'mailbox'
             self.server.root.mkdir(exist_ok=True)
             self.port = start(self.server).server_address[1]
 
-    def send(self,address,message):
+    def send(self,address,message,subject=None,otp=False):
         mail = EmailMessage()
         mail['To'] = address
         mail['From'] = 'alerts@lendwell.test'
-        mail['Subject'] = 'Lendwell sandbox | '+message.split(' · ')[0][:60]
-        mail.set_content(message+'\n\nSimulation only. No money has moved.')
+        mail['Subject'] = subject or 'Lendwell sandbox | '+message.split(' · ')[0][:60]
+        mail.set_content(message if otp else message+'\n\nSimulation only. No money has moved.')
         with smtplib.SMTP(HOST,self.port,local_hostname='localhost',timeout=2) as conn:
             conn.send_message(mail)

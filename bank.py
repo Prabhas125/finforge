@@ -1,18 +1,27 @@
 """Fictional profile registry. Only identifiers on this list can be enrolled."""
 import random
 
-NAMES = ['Aarav Rao','Meera Iyer','Sana Ali','Arjun Das','Anika Roy','Dev Patel',
-         'Mira Nair','Kiran Shah','Asha Rao','Nikhil Sen','Riya Bose','Veer Jain']
+BORROWERS = {
+    'indhu': ('Indhu','Vijayawada','SBI','Software Engineer',0),
+    'varshini': ('Varshini.PSS','Vijayawada','SBI Bank','Teacher',1),
+    'thanushka': ('Thanushka Reddy','Hyderabad','HDFC Bank','Software Engineer',2)
+}
 JOBS = ['Designer','Teacher','Engineer','Shop owner','Consultant','Analyst']
 BANKS = [(834,210000,0,0,0),(704,60000,2,2,12000),(523,8000,4,6,24000),
          (768,115000,1,1,5200),(658,31000,2,3,10300),(805,125000,1,0,7900)]
 
 
 def identity(n):
-    return dict(name=NAMES[n%len(NAMES)],email=f'profile{n}@example.test',
+    return dict(name=f'Applicant {n:03}',email=f'profile{n}@example.test',
                 mobile=f'DEMO-555-{n:04}',dob=f'{1985+n%18}-{1+n%12:02}-12',
                 address=f'{n} Sample Street, Demo City',identity=f'ID-DEMO-{n:04}',
                 occupation=JOBS[n%len(JOBS)],bank=f'BANK-DEMO-{n:04}')
+
+
+def preset(uid):
+    name,city,bank,job,n=BORROWERS[uid]
+    return dict(identity(n),name=name,address=city,institution=bank+' (simulation)',
+                occupation=job,email=uid+'@example.test')
 
 
 def lookup(ref):

@@ -1,26 +1,25 @@
-"""Run offline with the server stopped. Revokes admin sessions and issues a demo secret."""
+"""Offline administrator credential rotation. Stop the server first."""
 import secrets
-import sqlite3
-from pathlib import Path
 from werkzeug.security import generate_password_hash
+from database import Store,config,location,atomic_file
 from ledger import Chain
 
+
 if __name__=='__main__':
-    root=Path(__file__).parent/'runtime'
-    if not (root/'lendwell.db').exists():
-        raise SystemExit('Launch Lendwell first.')
-    db=sqlite3.connect(root/'lendwell.db')
-    db.row_factory=sqlite3.Row
+    settings=config()
+    root=location(settings)
+    db=Store(root,settings).begin()
+    if db.empty or not (root/'issuer.key').exists():
+        raise SystemExit('Start Lendwell first.')
     chain=Chain(root)
+    if not chain.verify(db)['ok']:
+        raise SystemExit('Integrity check failed.')
     pwd='Demo!'+secrets.token_urlsafe(18)
-    with db:
-        db.execute('BEGIN IMMEDIATE')
-        if not chain.verify(db)['ok']:
-            raise SystemExit('Integrity check failed.')
-        db.execute("UPDATE users SET password=? WHERE id='admin'",(generate_password_hash(pwd),))
-        db.execute("DELETE FROM sessions WHERE uid='admin'")
-        chain.append(db,'admin','Admin credential rotated offline')
+    db.get('users','admin')['password']=generate_password_hash(pwd)
+    for table in ('sessions','challenges'):
+        db.delete(table,lambda r:r['uid']=='admin')
+    chain.append(db,'admin','Admin credential rotated offline')
+    db.commit()
     chain.checkpoint(db)
-    db.close()
-    (root/'admin.txt').write_text('admin\n'+pwd+'\n')
-    print('New demo password in runtime/admin.txt')
+    atomic_file(root/'admin.txt',('admin\n'+pwd+'\n').encode())
+    print('New admin sign-in in',root/'admin.txt')

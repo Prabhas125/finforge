@@ -30,7 +30,7 @@ def commitment(db,loan):
     obj = {}
     for table in ['loans','routes','offers','transfers','documents']:
         field = 'id' if table=='loans' else 'loan'
-        obj[table] = [dict(r) for r in db.execute(f'SELECT * FROM {table} WHERE {field}=? ORDER BY rowid',(loan,))]
+        obj[table] = db.rows(table,**{field:loan})
     return digest(obj)
 
 
@@ -56,7 +56,7 @@ class Chain:
         return dict(claims=claims,signature=self.sign(claims),publicKey=self.public.public_bytes_raw().hex())
 
     def append(self,db,actor,event,loan=None,**details):
-        last = db.execute('SELECT height,hash FROM blocks ORDER BY height DESC LIMIT 1').fetchone()
+        last = db.get('blocks',len(db.data['blocks']))
         if loan:
             details['stateHash'] = commitment(db,loan)
         block = dict(height=last['height']+1 if last else 1,
@@ -64,11 +64,12 @@ class Chain:
                      created=now(),actor=actor,loan=loan,event=event,payload=canonical(details))
         block['hash'] = digest(block)
         block['signature'] = self.sign(block['hash'])
-        db.execute('INSERT INTO blocks VALUES(?,?,?,?,?,?,?,?,?)',tuple(block.values()))
+        db.put('blocks',block['height'],block)
         return block['hash']
 
     def checkpoint(self,db):
-        head = db.execute('SELECT height,hash FROM blocks ORDER BY height DESC LIMIT 1').fetchone()
+        last=db.get('blocks',len(db.data['blocks']))
+        head={k:last[k] for k in ('height','hash')} if last else None
         if head:
             tmp = self.anchor.with_suffix('.new')
             tmp.write_text(canonical([dict(head),self.sign(dict(head))]))
@@ -79,7 +80,7 @@ class Chain:
         states = {}
         accounts = {}
         registration_docs = set()
-        rows = db.execute('SELECT * FROM blocks ORDER BY height').fetchall()
+        rows = db.rows('blocks')
         for index,row in enumerate(rows,1):
             block = dict(row)
             h,sig = block.pop('hash'),block.pop('signature')
@@ -89,10 +90,22 @@ class Chain:
                     digest(block)!=h or not self.valid(h,sig)):
                 return dict(ok=False,reason='Block signature or link mismatch',height=index)
             meta = json.loads(block['payload'])
+            if block['event']=='Risk assessment reference':
+                assessment=db.get('assessments',meta.get('assessment'))
+                if not assessment or digest(dict(uid=assessment['uid'],kind=assessment['kind'],
+                    loan=assessment.get('loan'),report=assessment['report']))!=meta.get('reportHash'):
+                    return dict(ok=False,reason='Assessment evidence mismatch',height=index)
             if block['loan']:
                 states[block['loan']] = meta['stateHash']
             elif block['event']=='Registered':
                 accounts[block['actor']]=meta
+            elif block['event']=='Account activated':
+                accounts[block['actor']]['activated']=True
+            elif block['event']=='Contact email verified':
+                record=accounts.get(block['actor'])
+                if not record or record.get('credential')!=meta.get('previousCredential') or not meta.get('credential'):
+                    return dict(ok=False,reason='Contact credential history mismatch',height=index)
+                record['credential']=meta['credential']
             elif block['event'] in ('Account approved','Account rejected','Account suspended'):
                 accounts[meta['account']]['status']=block['event'].split()[1].title()
             elif block['event']=='Document stored':
@@ -108,18 +121,18 @@ class Chain:
         for loan,expected in states.items():
             if commitment(db,loan)!=expected:
                 return dict(ok=False,reason='Loan data mismatch',loan=loan)
-        if set(states)!={row[0] for row in db.execute('SELECT id FROM loans')}:
+        if set(states)!={row['id'] for row in db.rows('loans')}:
             return dict(ok=False,reason='Uncommitted loan data')
-        if registration_docs!={tuple(r) for r in db.execute('SELECT owner,cid,name FROM documents WHERE loan IS NULL')}:
+        if registration_docs!={(r['owner'],r['cid'],r['name']) for r in db.rows('documents',loan=None)}:
             return dict(ok=False,reason='Registration evidence mismatch')
-        for user in db.execute('SELECT * FROM users'):
+        for user in db.rows('users'):
             meta=accounts.pop(user['id'],None)
             try:
                 proof=json.loads(user['proof'])
                 profile=json.loads(user['profile'])
                 if (not meta or meta['credential']!=digest(proof) or proof['claims']['profileHash']!=digest(profile)
                         or user['name']!=profile['name'] or user['email']!=profile['email']
-                        or any(user[k]!=meta[k] for k in ('status','category','role'))):
+                        or any(user[k]!=meta[k] for k in ('status','category','role','activated'))):
                     raise ValueError()
             except (KeyError,ValueError,TypeError):
                 return dict(ok=False,reason='Account commitment mismatch')

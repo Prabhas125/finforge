@@ -2,6 +2,14 @@
 
 Prepare a normal borrower window and a separate lender browser profile. Keep the local admin credential available off-screen. Use the same application number throughout. Refresh each window after a role change.
 
+## QR proof demonstration
+
+In **New application**, download both example PDFs for the same borrower. They show the same QR and reference. Select the altered example first. The signature check fails and submission is disabled until the file is replaced or removed. Select the original signed example to show **Demo QR verified**. Submit, reopen the proof under **Documents**, and show the verification event in the loan timeline.
+
+The local demo authority uses Ed25519 to sign a SHA-256 digest of the PDF before inserting its custom signature comment. The server checks the seal before reading the QR, then checks the borrower ID and profile type against the QR binding. It repeats verification on submission and retrieval. The ledger records the sealed file hash and storage CID. Re-saving or scanning the PDF can invalidate the signature. This demonstration authenticates locally issued examples only. It cannot verify third-party records or prove actual employment or income.
+
+Run `python run_safe_tests.py test_document_qr` to repeat the isolated verification tests.
+
 ## 0:00–0:40 · The borrower’s question
 
 “How much will this loan actually cost, and who can show me what happened if I dispute it? Lendwell connects the offer, the accepted terms and the payment history in one verifiable record.”
